@@ -135,27 +135,83 @@
   if (team) team.innerHTML = C.team.map(m =>
     `<div class="member"><img src="https://mc-heads.net/avatar/${m.name}/38" alt=""><div>${m.name}<small>${m.role}</small></div></div>`).join("");
 
+  // Plan-Button
+  const planCard = document.getElementById("plan-card");
+  if (planCard && C.planUrl) {
+    planCard.style.display = "";
+    planCard.querySelector("[data-plan]").href = C.planUrl;
+  }
+
   // Stats-Tabelle
+  // Plan (planApi) liefert live Spielzeit, Sitzungen und "zuletzt online".
+  // Blöcke, Distanz, Kills und Tode kommen optional aus der eigenen stats.json (statsUrl), Zuordnung per Spielername.
   const tbody = document.getElementById("stats-body");
   if (tbody) {
-    const demo = [
-      { name: "Spieler1", playtime: 128, kills: 14, deaths: 9, blocks: 48210 },
-      { name: "Spieler2", playtime: 96, kills: 5, deaths: 12, blocks: 31880 },
-      { name: "Spieler3", playtime: 54, kills: 21, deaths: 4, blocks: 15420 }
-    ];
-    let data = demo, isDemo = true;
-    const render = (q = "") => {
-      const rows = data.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
-      tbody.innerHTML = rows.length ? rows.map((p, i) => `
-        <tr><td>${i + 1}</td>
-        <td><div class="head"><img src="https://mc-heads.net/avatar/${p.name}/24" alt="">${p.name}</div></td>
-        <td>${p.playtime} h</td><td>${p.kills}</td><td>${p.deaths}</td><td>${Number(p.blocks).toLocaleString("de-DE")}</td></tr>`).join("")
-        : '<tr><td colspan="6">Keine Spieler gefunden.</td></tr>';
-      document.getElementById("demo-note").style.display = isDemo ? "block" : "none";
+    const board = document.getElementById("board");
+    const thead = document.getElementById("stats-head");
+    const fmtH = h => (Math.round(h * 10) / 10).toLocaleString("de-DE") + " h";
+    const fmtDate = ms => ms ? new Date(ms).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : "–";
+    const num = n => n == null ? "–" : Number(n).toLocaleString("de-DE");
+    const km = d => d == null ? "–" : (Math.round(d * 10) / 10).toLocaleString("de-DE") + " km";
+    const face = n => `<div class="head"><img src="https://mc-heads.net/avatar/${encodeURIComponent(n)}/24" alt="">${n}</div>`;
+
+    const COL = {
+      rank:   ["#",              (p, i) => i + 1],
+      name:   ["Spieler",        p => face(p.name)],
+      play:   ["Spielzeit",      p => fmtH(p.playtime)],
+      sess:   ["Sitzungen",      p => p.sessions ?? "–"],
+      last:   ["Zuletzt online", p => fmtDate(p.lastSeen)],
+      kills:  ["Kills",          p => num(p.kills)],
+      deaths: ["Tode",           p => num(p.deaths)],
+      blocks: ["Blöcke abgebaut", p => num(p.blocks)],
+      dist:   ["Distanz",        p => km(p.distance)]
     };
-    if (C.statsUrl) {
-      fetch(C.statsUrl).then(r => r.json()).then(j => { data = j; isDemo = false; render(); }).catch(() => render());
-    } else render();
+    let data = [], cols = [];
+
+    const render = (q = "") => {
+      thead.innerHTML = "<tr>" + cols.map(k => `<th>${COL[k][0]}</th>`).join("") + "</tr>";
+      const rows = data.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
+      tbody.innerHTML = rows.length
+        ? rows.map((p, i) => "<tr>" + cols.map(k => `<td>${COL[k][1](p, i)}</td>`).join("") + "</tr>").join("")
+        : `<tr><td colspan="${cols.length}">Keine Spieler gefunden.</td></tr>`;
+    };
+    const fail = () => {
+      cols = ["rank", "name"]; data = [];
+      render(); tbody.innerHTML = '<tr><td colspan="2">Die Spielerdaten konnten gerade nicht geladen werden.</td></tr>';
+      board.style.display = "";
+    };
+
+    board.style.display = "none";
+    const getJson = url => fetch(url).then(r => r.json());
+
+    if (C.planApi) {
+      Promise.all([
+        getJson(C.planApi),
+        C.statsUrl ? getJson(C.statsUrl).catch(() => []) : Promise.resolve([])
+      ]).then(([plan, extra]) => {
+        const byName = {};
+        extra.forEach(e => { byName[String(e.name).toLowerCase()] = e; });
+        let matched = false;
+        data = (plan.players || []).map(p => {
+          const e = byName[String(p.playerName).toLowerCase()];
+          if (e) matched = true;
+          return {
+            name: p.playerName,
+            playtime: (p.playtimeActive || 0) / 3600000,   // Millisekunden -> Stunden
+            sessions: p.sessionCount || 0,
+            lastSeen: p.lastSeen || 0,
+            blocks: e ? e.blocks : null, distance: e ? e.distance : null
+          };
+        }).sort((a, b) => b.playtime - a.playtime);
+        cols = ["rank", "name", "play", "sess", "last"].concat(matched ? ["blocks", "dist"] : []);
+        render(); board.style.display = "";
+      }).catch(fail);
+    } else if (C.statsUrl) {
+      getJson(C.statsUrl).then(j => {
+        data = j; cols = ["rank", "name", "play", "kills", "deaths", "blocks", "dist"];
+        render(); board.style.display = "";
+      }).catch(fail);
+    }
     document.getElementById("search").addEventListener("input", e => render(e.target.value));
   }
 })();

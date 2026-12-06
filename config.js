@@ -3,11 +3,13 @@
    ============================================================ */
 window.CONFIG = {
   serverName: "Richtersm4",
-  serverIp: "richtersmp3.g-portal.game",          // <- deine Server-IP / Domain
+  serverIp: "richtersmp3.g-portal.game",     // <- deine Server-IP / Domain
   maxPlayers: 30,
   discordUrl: "https://discord.gg/3nUmVnxv7", // <- dein Discord-Einladungslink
-  bluemapUrl: "http://richtersmp3.g-portal.game:8100/?utm_source=chatgpt.com#world:-24:0:81:1639:0:0:0:0:perspective",                            // <- z.B. "https://map.richtersm4.de" (leer = Hinweis anzeigen)
-  statsUrl: "",                              // <- optional: JSON-Endpoint mit Spielerstats (siehe README)
+  bluemapUrl: "http://richtersmp3.g-portal.game:8100/#world:77:0:-180:728:0:0:0:0:perspective", // <- BlueMap-Adresse (leer = Hinweis anzeigen)
+  statsUrl: "",                              // <- optional: Blöcke/Distanz aus stats.json (erzeugt mit generate-stats.js); leer = nur Plan-Werte
+  planApi: "http://176.57.140.234:8804/v1/playersTable?server=Server%201", // <- Plan-Spielerliste (JSON), füllt die Tabelle
+  planUrl: "",                               // <- optional: Button zur Plan-Webseite (leer = kein Button)
 
   rules: [
     {
@@ -47,7 +49,7 @@ window.CONFIG = {
   ],
 
   team: [
-    { name: "Richtersm4", role: "Owner" }
-    // { name: "Name", role: "Admin" },
+    { name: "fxm_onlinee", role: "Server Hoster" },
+    { name: "komakla1", role: "Admin" }
   ]
 };

@@ -24,16 +24,16 @@
       <div class="team" style="justify-content:flex-start;margin-top:0" data-players></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="board">
       <h2 class="card-title" style="margin-bottom:14px">Spieler-Rangliste</h2>
       <input id="search" class="search" type="text" placeholder="Spieler suchen …">
       <div style="overflow-x:auto">
         <table class="tbl">
-          <thead><tr><th>#</th><th>Spieler</th><th>Spielzeit</th><th>Kills</th><th>Tode</th><th>Blöcke</th></tr></thead>
+          <thead id="stats-head"></thead>
           <tbody id="stats-body"></tbody>
         </table>
       </div>
-      <p class="notice" id="demo-note">Beispieldaten – trage in config.js bei <b>statsUrl</b> deine Stats-Quelle ein.</p>
+      <p class="notice" id="demo-note" style="display:none"></p>
     </div>
   </div>
 </main>
